@@ -1,0 +1,411 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>PipeSim Studio - ISO & Spool View</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body { background-color: #0f172a; color: #f8fafc; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .canvas-grid { background-image: radial-gradient(#334155 1.5px, transparent 1.5px); background-size: 24px 24px; }
+        /* ISO 30도 축측 그리드 시뮬레이션 배경 */
+        .iso-grid { background: #090d16; background-image: linear-gradient(30deg, #1e293b 1px, transparent 1px), linear-gradient(150deg, #1e293b 1px, transparent 1px); background-size: 40px 40px; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- 상단 바 -->
+    <header class="bg-slate-900 border-b border-slate-800 px-6 py-3 flex items-center justify-between shadow-md">
+        <div class="flex items-center gap-3">
+            <span class="text-xl font-bold text-sky-400">?? PipeSim Studio</span>
+            <span class="text-xs bg-slate-800 text-slate-400 px-2 py-1 rounded border border-slate-700">ISO Spool Engine v1.0</span>
+        </div>
+        <div class="flex items-center gap-4 text-sm">
+            <button onclick="openIsoModal()" class="bg-sky-600 hover:bg-sky-500 text-white px-3 py-1.5 rounded text-xs font-semibold transition flex items-center gap-1.5 shadow">
+                <span>???</span> 배관 ISO 도면 & PCF 보기
+            </button>
+            <div class="flex items-center gap-2">
+                <label class="text-slate-400">유체:</label>
+                <select id="fluidType" class="bg-slate-800 border border-slate-700 text-white px-3 py-1 rounded text-xs focus:outline-none focus:border-sky-500" onchange="updateSimulation()">
+                    <option value="CDA">CDA (압축공기 - 기준 20 m/s)</option>
+                    <option value="CW">냉각수 (CW - 기준 2.2 m/s)</option>
+                    <option value="Water">생활용수 (Water - 기준 1.8 m/s)</option>
+                    <option value="N2">질소 (N2 - 기준 16 m/s)</option>
+                </select>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 컨테이너 -->
+    <div class="flex flex-1 h-[calc(100vh-60px)]">
+
+        <!-- 좌측 팔레트 -->
+        <aside class="w-72 bg-slate-900 border-r border-slate-800 p-4 flex flex-col gap-4">
+            <h3 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">배관 피팅 및 심볼 추가</h3>
+            <div class="flex flex-col gap-2">
+                <button onclick="addNode('Main Header', 'Source')" class="bg-slate-800 hover:bg-sky-600 border border-slate-700 hover:border-sky-500 text-left px-3 py-2.5 rounded text-sm transition flex items-center justify-between group">
+                    <span class="flex items-center gap-2">?? <span>주관 헤더 (Source)</span></span>
+                    <span class="text-xs text-sky-400 group-hover:text-white">+ 추가</span>
+                </button>
+                <button onclick="addNode('Tee Branch', 'Tee')" class="bg-slate-800 hover:bg-sky-600 border border-slate-700 hover:border-sky-500 text-left px-3 py-2.5 rounded text-sm transition flex items-center justify-between group">
+                    <span class="flex items-center gap-2">?? <span>T 분기점 (Tee)</span></span>
+                    <span class="text-xs text-sky-400 group-hover:text-white">+ 추가</span>
+                </button>
+                <button onclick="addNode('Reducer', 'Reducer')" class="bg-slate-800 hover:bg-sky-600 border border-slate-700 hover:border-sky-500 text-left px-3 py-2.5 rounded text-sm transition flex items-center justify-between group">
+                    <span class="flex items-center gap-2">?? <span>축소/확대기 (Reducer)</span></span>
+                    <span class="text-xs text-sky-400 group-hover:text-white">+ 추가</span>
+                </button>
+                <button onclick="addNode('Control Valve', 'Valve')" class="bg-slate-800 hover:bg-sky-600 border border-slate-700 hover:border-sky-500 text-left px-3 py-2.5 rounded text-sm transition flex items-center justify-between group">
+                    <span class="flex items-center gap-2">??? <span>제어 밸브 (Valve)</span></span>
+                    <span class="text-xs text-sky-400 group-hover:text-white">+ 추가</span>
+                </button>
+                <button onclick="addNode('Terminal Equipment', 'Equipment')" class="bg-slate-800 hover:bg-sky-600 border border-slate-700 hover:border-sky-500 text-left px-3 py-2.5 rounded text-sm transition flex items-center justify-between group">
+                    <span class="flex items-center gap-2">?? <span>말단 설비 (Terminal)</span></span>
+                    <span class="text-xs text-sky-400 group-hover:text-white">+ 추가</span>
+                </button>
+            </div>
+            <div class="mt-auto bg-slate-950 p-3.5 rounded border border-slate-800 text-xs text-slate-400 leading-relaxed">
+                ?? 상단의 <b>[배관 ISO 도면 & PCF 보기]</b> 버튼을 누르면 스풀(Spool) 형태의 3차원 축측 투영 도면과 PCF 코드가 자동 생성됩니다.
+            </div>
+        </aside>
+
+        <!-- 중앙 캔버스 -->
+        <main class="flex-1 canvas-grid relative flex flex-col p-6 overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h2 class="text-base font-medium text-slate-200">배관 네트워크 토폴로지</h2>
+                <span class="text-xs text-slate-400 bg-slate-900 px-3 py-1 rounded border border-slate-800" id="nodeCount">등록된 컴포넌트: 3개</span>
+            </div>
+            <div id="nodeListContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </main>
+
+        <!-- 우측 속성 창 -->
+        <aside class="w-80 bg-slate-900 border-l border-slate-800 p-5 flex flex-col gap-4">
+            <h3 class="text-sm font-bold text-sky-400 border-b border-slate-800 pb-2">?? 컴포넌트 속성</h3>
+            <div id="noSelection" class="text-slate-500 text-sm py-16 text-center">
+                선택된 컴포넌트가 없습니다.<br>중앙에서 노드를 선택하세요.
+            </div>
+            <div id="propertyForm" class="flex flex-col gap-4 hidden">
+                <input type="hidden" id="selectedNodeId">
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">명칭</label>
+                    <input type="text" id="propName" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" oninput="saveProperties()">
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">배관 공칭경 (Size)</label>
+                    <select id="propSize" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" onchange="saveProperties()">
+                        <option value="15">15A (1/2") - 내경 16.1mm</option>
+                        <option value="20">20A (3/4") - 내경 21.6mm</option>
+                        <option value="25">25A (1") - 내경 27.2mm</option>
+                        <option value="40">40A (1-1/2") - 내경 41.2mm</option>
+                        <option value="50">50A (2") - 내경 52.7mm</option>
+                        <option value="80">80A (3") - 내경 78.1mm</option>
+                        <option value="100">100A (4") - 내경 102.3mm</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-xs text-slate-400 block mb-1">유량 요구량 (NLPM / LPM)</label>
+                    <input type="number" id="propFlow" class="w-full bg-slate-800 border border-slate-700 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-sky-500" oninput="saveProperties()">
+                </div>
+                <div class="mt-2 pt-4 border-t border-slate-800 flex flex-col gap-3 bg-slate-950 p-4 rounded border border-slate-800">
+                    <div class="text-xs font-semibold text-slate-400">실시간 유체역학 연산 결과</div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">단면적 ($A$):</span>
+                        <span id="resArea" class="font-mono text-slate-200">-</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">설계 유속 ($V$):</span>
+                        <span id="resVelocity" class="font-mono text-sky-400 font-bold">-</span>
+                    </div>
+                    <div class="flex justify-between text-sm">
+                        <span class="text-slate-400">유속 적정성:</span>
+                        <span id="resStatus" class="font-mono font-semibold">-</span>
+                    </div>
+                </div>
+                <button onclick="deleteSelectedNode()" class="mt-2 bg-red-950/50 hover:bg-red-900 border border-red-800 text-red-200 py-2 rounded text-sm transition">
+                    ??? 현재 컴포넌트 삭제
+                </button>
+            </div>
+        </aside>
+
+    </div>
+
+    <!-- ISO 도면 및 PCF 뷰어 모달 -->
+    <div id="isoModal" class="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-6">
+        <div class="bg-slate-900 border border-slate-700 w-full max-w-5xl h-[85vh] rounded-xl flex flex-col shadow-2xl overflow-hidden">
+            <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex justify-between items-center">
+                <div>
+                    <h3 class="font-bold text-sky-400 text-lg">??? 배관 ISO 스풀 도면 & PCF 포맷</h3>
+                    <p class="text-xs text-slate-400">Spoolyard / Spoolfab 스타일의 축측 투영 및 자재 집계(BOM)</p>
+                </div>
+                <button onclick="closeIsoModal()" class="text-slate-400 hover:text-white bg-slate-800 px-3 py-1.5 rounded text-sm transition">? 닫기</button>
+            </div>
+            
+            <div class="flex flex-1 overflow-hidden">
+                <!-- 좌측: ISO 3D 축측 도면 시각화 영역 -->
+                <div class="flex-1 iso-grid p-6 flex flex-col items-center justify-center relative overflow-hidden">
+                    <div class="absolute top-4 left-4 bg-slate-900/90 border border-slate-700 p-3 rounded text-xs text-slate-300 shadow">
+                        <div class="font-bold text-sky-400 mb-1">PROJECT: Spool-Line #01</div>
+                        <div>SCALE: N.T.S (ISO Isometric View)</div>
+                    </div>
+                    <!-- SVG 기반 ISO 배관 연결도 (동적 렌더링) -->
+                    <svg id="isoSvg" class="w-full h-full" viewBox="0 0 600 400">
+                        <!-- 동적 연결 라인 및 심볼 -->
+                    </svg>
+                </div>
+
+                <!-- 우측: PCF 코드 및 BOM 요약 패널 -->
+                <div class="w-96 bg-slate-950 border-l border-slate-800 p-5 flex flex-col gap-4 overflow-y-auto">
+                    <div>
+                        <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-2">?? 자재 집계표 (BOM)</h4>
+                        <div id="bomTableContainer" class="bg-slate-900 rounded border border-slate-800 p-3 text-xs">
+                            <!-- BOM 리스트 -->
+                        </div>
+                    </div>
+                    <div class="flex-1 flex flex-col">
+                        <div class="flex justify-between items-center mb-2">
+                            <h4 class="text-xs font-semibold text-slate-400 uppercase tracking-wider">?? PCF (Piping Component File)</h4>
+                            <button onclick="copyPcf()" class="text-[10px] bg-slate-800 hover:bg-slate-700 text-sky-400 px-2 py-0.5 rounded transition">복사하기</button>
+                        </div>
+                        <textarea id="pcfOutput" readonly class="w-full flex-1 bg-slate-900 border border-slate-800 rounded p-3 text-[11px] font-mono text-slate-300 resize-none focus:outline-none"></textarea>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let nodes = [
+            { id: 1, name: 'Main Header #1', type: 'Source', size: '50', flow: 1200 },
+            { id: 2, name: 'Tee Branch #1', type: 'Tee', size: '25', flow: 300 },
+            { id: 3, name: 'Terminal Eq. #1', type: 'Equipment', size: '15', flow: 80 }
+        ];
+
+        let selectedId = null;
+
+        const innerDiameters = {
+            '15': 16.1, '20': 21.6, '25': 27.2, '40': 41.2, '50': 52.7, '80': 78.1, '100': 102.3
+        };
+
+        const optimalVelocities = {
+            'CDA': 20.0, 'CW': 2.2, 'Water': 1.8, 'N2': 16.0
+        };
+
+        function renderNodes() {
+            const container = document.getElementById('nodeListContainer');
+            container.innerHTML = '';
+            document.getElementById('nodeCount').innerText = `등록된 컴포넌트: ${nodes.length}개`;
+
+            const fluid = document.getElementById('fluidType').value;
+            const targetV = optimalVelocities[fluid];
+
+            nodes.forEach(node => {
+                const d = innerDiameters[node.size];
+                const radius = (d / 2) / 1000;
+                const area = Math.PI * Math.pow(radius, 2);
+                const qM3s = (node.flow / 60000);
+                const velocity = area > 0 ? (qM3s / area) : 0;
+
+                const isSelected = node.id === selectedId;
+
+                const card = document.createElement('div');
+                card.className = `bg-slate-900 border ${isSelected ? 'border-sky-500 ring-2 ring-sky-500/20' : 'border-slate-800'} rounded-lg p-4 flex flex-col gap-3 cursor-pointer hover:border-slate-600 transition shadow-sm`;
+                card.onclick = () => selectNode(node.id);
+
+                let badgeColor = 'bg-slate-800 text-sky-400';
+                if(node.type === 'Source') badgeColor = 'bg-amber-950/60 text-amber-400 border border-amber-800/50';
+                if(node.type === 'Equipment') badgeColor = 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/50';
+
+                card.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <span class="text-[11px] ${badgeColor} px-2 py-0.5 rounded font-medium">${node.type}</span>
+                            <h4 class="font-semibold text-slate-100 mt-1.5 text-sm">${node.name}</h4>
+                        </div>
+                        <span class="text-xs font-mono text-slate-500">ID: #${node.id}</span>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 bg-slate-950 p-2.5 rounded border border-slate-800/60 text-center">
+                        <div>
+                            <div class="text-[10px] text-slate-400">관경</div>
+                            <div class="text-xs font-bold text-slate-200 mt-0.5">${node.size}A</div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400">유량 (Q)</div>
+                            <div class="text-xs font-bold text-slate-200 mt-0.5">${node.flow} <span class="text-[9px] font-normal text-slate-400">LPM</span></div>
+                        </div>
+                        <div>
+                            <div class="text-[10px] text-slate-400">유속 (V)</div>
+                            <div class="text-xs font-bold ${velocity > targetV * 1.5 ? 'text-red-400' : 'text-sky-400'} mt-0.5">${velocity.toFixed(2)} <span class="text-[9px] font-normal text-slate-400">m/s</span></div>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function selectNode(id) {
+            selectedId = id;
+            const node = nodes.find(n => n.id === id);
+            if (!node) return;
+
+            document.getElementById('noSelection').classList.add('hidden');
+            document.getElementById('propertyForm').classList.remove('hidden');
+
+            document.getElementById('selectedNodeId').value = node.id;
+            document.getElementById('propName').value = node.name;
+            document.getElementById('propSize').value = node.size;
+            document.getElementById('propFlow').value = node.flow;
+
+            updatePropertyCalculations(node);
+            renderNodes();
+        }
+
+        function updatePropertyCalculations(node) {
+            const d = innerDiameters[node.size];
+            const radius = (d / 2) / 1000;
+            const area = Math.PI * Math.pow(radius, 2);
+            const qM3s = (node.flow / 60000);
+            const velocity = area > 0 ? (qM3s / area) : 0;
+
+            const fluid = document.getElementById('fluidType').value;
+            const targetV = optimalVelocities[fluid];
+
+            document.getElementById('resArea').innerText = `${area.toExponential(3)} m²`;
+            document.getElementById('resVelocity').innerText = `${velocity.toFixed(2)} m/s`;
+            
+            const statusEl = document.getElementById('resStatus');
+            if (velocity <= targetV * 1.2 && velocity >= targetV * 0.8) {
+                statusEl.className = "font-mono text-emerald-400 font-semibold";
+                statusEl.innerText = "적정 (Optimal)";
+            } else if (velocity > targetV * 1.2) {
+                statusEl.className = "font-mono text-amber-400 font-semibold";
+                statusEl.innerText = "주의: 유속 높음";
+            } else {
+                statusEl.className = "font-mono text-blue-400 font-semibold";
+                statusEl.innerText = "참고: 유속 낮음";
+            }
+        }
+
+        function saveProperties() {
+            if (selectedId === null) return;
+            const node = nodes.find(n => n.id === selectedId);
+            if (!node) return;
+
+            node.name = document.getElementById('propName').value;
+            node.size = document.getElementById('propSize').value;
+            node.flow = parseFloat(document.getElementById('propFlow').value) || 0;
+
+            updatePropertyCalculations(node);
+            renderNodes();
+        }
+
+        window.addNode = function(typeName, typeKey) {
+            const newId = nodes.length > 0 ? Math.max(...nodes.map(n => n.id)) + 1 : 1;
+            nodes.push({
+                id: newId,
+                name: `${typeName} #${newId}`,
+                type: typeKey,
+                size: '25',
+                flow: 100
+            });
+            selectNode(newId);
+        }
+
+        function deleteSelectedNode() {
+            if (selectedId === null) return;
+            nodes = nodes.filter(n => n.id !== selectedId);
+            selectedId = null;
+            document.getElementById('noSelection').classList.remove('hidden');
+            document.getElementById('propertyForm').classList.add('hidden');
+            renderNodes();
+        }
+
+        function updateSimulation() {
+            renderNodes();
+            if (selectedId !== null) {
+                const node = nodes.find(n => n.id === selectedId);
+                if (node) updatePropertyCalculations(node);
+            }
+        }
+
+        // --- ISO 도면 및 PCF 생성 로직 ---
+        function openIsoModal() {
+            document.getElementById('isoModal').classList.remove('hidden');
+            generateIsoDrawingAndPcf();
+        }
+
+        function closeIsoModal() {
+            document.getElementById('isoModal').classList.add('hidden');
+        }
+
+        function generateIsoDrawingAndPcf() {
+            const svg = document.getElementById('isoSvg');
+            svg.innerHTML = '';
+
+            let pcfText = `ISOLATION-SPEC-1\nPIPELINE-REFERENCE "SPOOL-LINE-01"\nUNITS-CO-ORDS MM\nUNITS-BORE MM\n`;
+            
+            let bomHtml = `<table class="w-full text-left"><thead><tr class="border-b border-slate-800 text-slate-400 pb-1"><th>Item</th><th>Size</th><th>Q'ty</th></tr></thead><tbody>`;
+            
+            let startX = 80;
+            let startY = 280;
+            let spacingX = 120;
+
+            nodes.forEach((node, index) => {
+                let nextX = startX + (index * spacingX);
+                let nextY = startY - (index * 40); // ISO 축측 투영 느낌의 사선 상승
+
+                // PCF 컴포넌트 추가
+                pcfText += `\nPING\n  END-POINT ${nextX*10} ${nextY*10} 0 ${node.size}\n  END-POINT ${(nextX+80)*10} ${(nextY-30)*10} 0 ${node.size}\n  MATERIAL "CARBON-STEEL"\n  THICKNESS SCH-40\n`;
+
+                // SVG 심볼 및 라인 렌더링
+                if (index < nodes.length - 1) {
+                    // 파이프 연결선
+                    svg.innerHTML += `<line x1="${nextX}" y1="${nextY}" x2="${nextX + spacingX}" y2="${nextY - 40}" stroke="#38bdf8" stroke-width="3" stroke-dasharray="4" />`;
+                    // 현장 용접점 마크 (Weld Mark)
+                    svg.innerHTML += `<circle cx="${nextX + spacingX/2}" cy="${nextY - 20}" r="4" fill="#fbbf24" />`;
+                }
+
+                // 노드 심볼 박스
+                let boxColor = '#1e293b';
+                let borderColor = '#0284c7';
+                if(node.type === 'Source') { boxColor = '#451a03'; borderColor = '#d97706'; }
+                if(node.type === 'Equipment') { boxColor = '#064e3b'; borderColor = '#059669'; }
+
+                svg.innerHTML += `
+                    <g transform="translate(${nextX - 35}, ${nextY - 25})">
+                        <rect width="70" height="50" rx="6" fill="${boxColor}" stroke="${borderColor}" stroke-width="2"/>
+                        <text x="35" y="20" fill="#f8fafc" font-size="10" font-weight="bold" text-anchor="middle">${node.name.split(' ')[0]}</text>
+                        <text x="35" y="36" fill="#38bdf8" font-size="9" text-anchor="middle">${node.size}A | Q:${node.flow}</text>
+                    </g>
+                `;
+
+                bomHtml += `<tr class="border-b border-slate-800/50"><td class="py-1 text-slate-300">${node.name}</td><td class="py-1 text-sky-400">${node.size}A</td><td class="py-1 text-slate-300">1 EA</td></tr>`;
+            });
+
+            bomHtml += `</tbody></table>`;
+            document.getElementById('bomTableContainer').innerHTML = bomHtml;
+            document.getElementById('pcfOutput').value = pcfText;
+        }
+
+        function copyPcf() {
+            const pcfBox = document.getElementById('pcfOutput');
+            pcfBox.select();
+            document.execCommand('copy');
+            alert('PCF 코드가 클립보드에 복사되었습니다.');
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.querySelectorAll('.palette-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    window.addNode(btn.getAttribute('data-name'), btn.getAttribute('data-type'));
+                });
+            });
+            renderNodes();
+        });
+
+        renderNodes();
+    </script>
+</body>
+</html>

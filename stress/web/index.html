@@ -1,0 +1,880 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>PCF ISO 도면 · B31.3 응력해석</title>
+<style>
+  :root{--bg:#0f1420;--panel:#171d2b;--line:#2a3448;--text:#e6ebf3;
+        --muted:#8c98ad;--accent:#4c8dff}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:var(--bg);color:var(--text);
+       font:13px/1.45 "Segoe UI",system-ui,-apple-system,sans-serif;
+       display:flex;flex-direction:column;overflow:hidden}
+  header{display:flex;gap:8px;align-items:center;padding:7px 12px;
+         background:var(--panel);border-bottom:1px solid var(--line);flex:none}
+  header h1{font-size:14px;margin:0 6px 0 0;font-weight:600}
+  .badge{font-size:11px;padding:2px 8px;border-radius:10px;background:#24304a;
+         color:var(--muted);white-space:nowrap}
+  .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .seg button{border:0;border-radius:0;background:#151c29}
+  .seg button.on{background:var(--accent);color:#fff}
+  main{flex:1;display:flex;min-height:0}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%}
+  aside{width:352px;flex:none;background:var(--panel);border-left:1px solid var(--line);
+        display:flex;flex-direction:column;min-height:0;overflow:hidden}
+  .box{border-bottom:1px solid var(--line);padding:9px 12px;flex:none}
+  .box h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;
+          color:var(--muted);margin:0 0 7px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:5px 8px}
+  label{display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted)}
+  input,select{background:#0d1220;color:var(--text);border:1px solid var(--line);
+               border-radius:5px;padding:4px 6px;font:inherit;font-size:12px;width:100%}
+  button{background:#20304d;color:var(--text);border:1px solid var(--line);
+         border-radius:5px;padding:5px 9px;font:inherit;font-size:12px;cursor:pointer}
+  button:hover{background:#2a3d61}
+  button.on{background:var(--accent);border-color:var(--accent);color:#fff}
+  button.primary{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:600}
+  button.danger{background:#3a2230;border-color:#5a2c3a;color:#ffb4bd}
+  .row{display:flex;gap:6px;flex-wrap:wrap}
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .scroll{overflow:auto;flex:1;min-height:0}
+  table{width:100%;border-collapse:collapse;font-size:11px}
+  th,td{text-align:right;padding:3px 5px;border-bottom:1px solid #222c40;white-space:nowrap}
+  th{color:var(--muted);font-weight:500;position:sticky;top:0;background:var(--panel)}
+  th:first-child,td:first-child,td:nth-child(2){text-align:left}
+  tr.sel{background:#1d2942}
+  .pass{color:#37c98b;font-weight:700}.fail{color:#ff6b76;font-weight:700}
+  .kv{display:flex;justify-content:space-between;gap:8px;padding:1px 0;font-size:12px}
+  .kv span:first-child{color:var(--muted)}
+  .hint{color:var(--muted);font-size:11px;margin-top:5px;line-height:1.5}
+  .chip{display:inline-flex;align-items:center;gap:5px;font-size:11px;
+        padding:2px 7px;border-radius:9px;background:#1d2740;color:var(--muted)}
+  .dot{width:8px;height:8px;border-radius:50%;display:inline-block}
+  .legend{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11px;color:var(--muted);margin-top:6px}
+  #err{color:#ff9aa3;font-size:11.5px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<header>
+  <h1>PCF ISO</h1>
+  <span class="badge" id="pcfName">…</span>
+  <span class="badge" id="mesh">—</span>
+  <div class="seg">
+    <button id="modeISO" class="on">ISO 도면</button>
+    <button id="mode3D">3D 음영</button>
+  </div>
+  <button id="tDims" class="on" style="font-size:11px">치수</button>
+  <button id="tTags" class="on" style="font-size:11px">태그</button>
+  <button id="tWelds" class="on" style="font-size:11px">용접점</button>
+  <button id="tSpools" class="on" style="font-size:11px">스풀</button>
+  <div style="flex:1"></div>
+  <input id="pcfFile" type="file" accept=".pcf" hidden>
+  <button id="openPcf">PCF 열기</button>
+  <button id="png">PNG</button>
+  <button id="csv">BOM CSV</button>
+  <button id="fit">보기 초기화</button>
+  <button id="run" class="primary">해석 실행</button>
+</header>
+
+<main>
+  <div id="stage"><canvas id="cv"></canvas></div>
+  <aside>
+    <div class="box">
+      <h2>설계 조건</h2>
+      <div class="grid">
+        <label>재질<select id="material"></select></label>
+        <label>스케줄<input id="schedule" value="40"></label>
+        <label>설계압력 (MPa)<input id="pressure" type="number" step="0.1" value="10"></label>
+        <label>운전압력 (MPa)<input id="pressureOp" type="number" step="0.1" value="9"></label>
+        <label>설계온도 (°C)<input id="tDesign" type="number" step="1" value="200"></label>
+        <label>운전온도 (°C)<input id="t2" type="number" step="1" value="180"></label>
+        <label>부식여유 (mm)<input id="corr" type="number" step="0.5" value="0"></label>
+        <label>해석 기준<select id="basis"><option value="design">설계</option><option value="oper">운전</option></select></label>
+      </div>
+    </div>
+
+    <div class="box">
+      <h2>서포트 도구</h2>
+      <div class="tools">
+        <button id="addMode">+ 클릭해서 추가</button>
+        <button id="delBtn" class="danger">선택 삭제</button>
+      </div>
+      <div class="row" id="typeRow" style="margin-top:6px">
+        <button data-type="ANCHOR">앵커</button>
+        <button data-type="SHOE">슈</button>
+        <button data-type="GUIDE">가이드</button>
+        <button data-type="AXSTOP">축스톱</button>
+        <button data-type="HANGER">행거</button>
+        <button data-type="SPRING-SUPPORT">스프링</button>
+      </div>
+      <div class="grid" id="springBox" style="display:none;margin-top:6px">
+        <label>강성 k (N/mm)<input id="sk" type="number" step="1" value="30"></label>
+        <label>Cold load (N)<input id="scold" type="number" step="10" value="0"></label>
+      </div>
+      <div class="hint">서포트를 끌어서 관을 따라 이동 · 형식 변경 후 해석.</div>
+      <div id="selInfo" class="hint"></div>
+    </div>
+
+    <div class="box">
+      <h2>결과 요약</h2>
+      <div id="summary"><div class="hint">해석 실행을 누르면 응력 검토가 나옵니다.</div></div>
+      <div id="err"></div>
+    </div>
+
+    <div class="box" style="padding-bottom:4px">
+      <h2 style="display:flex;justify-content:space-between">
+        <span>자재 명세 (BOM)</span><span id="bomCount" style="color:var(--muted)"></span>
+      </h2>
+    </div>
+    <div class="scroll" style="flex:1">
+      <table id="bom">
+        <thead><tr><th>#</th><th>품명</th><th>구경</th><th>수량</th><th>길이(mm)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <div id="spoolLegend" class="legend" style="padding:6px 12px"></div>
+    </div>
+    <div class="scroll" style="flex:1;border-top:1px solid var(--line)">
+      <table id="tbl">
+        <thead><tr><th>요소</th><th>SL 비</th><th>SE 비</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<script>
+const MATERIALS = ["A106-B","A53-B","A333-6","API-5L-B","API-5L-X42","API-5L-X52",
+                   "A335-P11","A335-P22","A312-TP304","A312-TP316","A312-TP316L"];
+// Names follow spoolyard's support catalogue; the solver kinds (Z, LATERAL,
+// X, Y, AXIAL, SPRING) stay as aliases because the report returns them.
+const TYPES = {
+  ANCHOR:{label:"앵커",color:"#ff5c6c",glyph:"A"},
+  SHOE:{label:"파이프 슈",color:"#4c8dff",glyph:"▲"},
+  "BASE-SUPPORT":{label:"베이스 서포트",color:"#4c8dff",glyph:"▲"},
+  "DUMMY-LEG":{label:"더미 레그",color:"#4c8dff",glyph:"▲"},
+  TRUNNION:{label:"트러니언",color:"#4c8dff",glyph:"▲"},
+  "U-BOLT":{label:"U-볼트",color:"#4c8dff",glyph:"▲"},
+  HANGER:{label:"행거",color:"#4c8dff",glyph:"▲"},
+  GUIDE:{label:"가이드",color:"#37c98b",glyph:"◆"},
+  "BASE-GUIDE":{label:"베이스 가이드",color:"#37c98b",glyph:"◆"},
+  "GUIDE-X":{label:"가이드 (X축)",color:"#37c98b",glyph:"◆"},
+  "GUIDE-Y":{label:"가이드 (Y축)",color:"#37c98b",glyph:"◆"},
+  AXSTOP:{label:"축스톱",color:"#f5a524",glyph:"◀"},
+  "SPRING-HANGER":{label:"스프링 행거",color:"#b579ff",glyph:"S"},
+  "SPRING-SUPPORT":{label:"스프링 서포트",color:"#b579ff",glyph:"S"},
+  Z:{label:"수직지지",color:"#4c8dff",glyph:"▲"},
+  LATERAL:{label:"가이드",color:"#37c98b",glyph:"◆"},
+  X:{label:"가이드(X)",color:"#37c98b",glyph:"◆"},
+  Y:{label:"가이드(Y)",color:"#37c98b",glyph:"◆"},
+  AXIAL:{label:"축스톱",color:"#f5a524",glyph:"◀"},
+  SPRING:{label:"스프링",color:"#b579ff",glyph:"S"},
+};
+const isSpring=t=>/^SPRING/.test(t)||t==="SPRING";
+const SPOOL_COLORS = ["#e8c35c","#57c5e8","#8fd694","#e08ac8","#c9a2ff","#f0a05a",
+                      "#7fd6c5","#d6d68c","#9fb6f2","#e59b9b"];
+const NPS_BY_OD = {21.3:0.5,26.7:0.75,33.4:1,42.2:1.25,48.3:1.5,60.3:2,73:2.5,
+  88.9:3,114.3:4,141.3:5,168.3:6,219.1:8,273:10,323.8:12,355.6:14,406.4:16,
+  457.2:18,508:20,558.8:22,609.6:24};
+
+const cv=document.getElementById("cv"), ctx=cv.getContext("2d");
+const DPR=Math.min(window.devicePixelRatio||1,2);
+let W=0,H=0;
+const view={yaw:-0.62,pitch:0.52,scale:0.2,panX:0,panY:0};
+let model={pcf:null,nodes:[],elements:[],conditions:{}};
+let report=null, supports=[], selected=null, addMode=false, drag=null;
+let center=[0,0,0], bom=[], spools={}, weldNodes=[];
+let mode="iso", showDims=true, showTags=true, showWelds=true, showSpools=true;
+
+/* ------------------------------------------------------------ projection */
+function project(p){
+  const a=view.yaw,b=view.pitch;
+  const x=p[0]-center[0],y=p[1]-center[1],z=p[2]-center[2];
+  const ex=x*Math.cos(a)+y*Math.sin(a);
+  const ey=-x*Math.sin(a)+y*Math.cos(a);
+  return [W/2+view.panX+ex*view.scale,
+          H/2+view.panY-(z*Math.cos(b)-ey*Math.sin(b))*view.scale,
+          ey*Math.cos(b)+z*Math.sin(b)];
+}
+function resize(){
+  const r=cv.parentElement.getBoundingClientRect();
+  W=r.width;H=r.height;cv.width=Math.round(W*DPR);cv.height=Math.round(H*DPR);
+  ctx.setTransform(DPR,0,0,DPR,0,0);render();
+}
+function fitView(){
+  if(!model.nodes.length) return;
+  const xs=model.nodes.map(n=>n.pos[0]),ys=model.nodes.map(n=>n.pos[1]),
+        zs=model.nodes.map(n=>n.pos[2]);
+  center=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2,
+          (Math.min(...zs)+Math.max(...zs))/2];
+  view.panX=0;view.panY=0;view.scale=1;
+  let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+  model.nodes.forEach(n=>{const q=project(n.pos);
+    x0=Math.min(x0,q[0]);x1=Math.max(x1,q[0]);y0=Math.min(y0,q[1]);y1=Math.max(y1,q[1]);});
+  const pad=mode==="iso"?0.55:0.78;
+  view.scale=Math.min(W,H)*pad/Math.max(x1-x0,y1-y0,1e-6);
+  if(!isFinite(view.scale)||view.scale<=0) view.scale=0.2;
+  render();
+}
+
+/* ---------------------------------------------------------------- helpers */
+function nps(od){ return NPS_BY_OD[Math.round(od*10)/10] ?? null; }
+function npsLabel(od){ const n=nps(od); return n===null?`OD${od}`:`${n}"`; }
+function sizeText(n){
+  if(n===null||n===undefined) return "—";
+  return (Math.abs(n-Math.round(n))<1e-6 ? String(Math.round(n)) : String(n))+'"';
+}
+
+function ratio_of(el){
+  if(!report) return null;
+  const r=report.elements.find(e=>e.from===el.from&&e.to===el.to);
+  return r?Math.max(r.SL_ratio,r.SE_ratio):null;
+}
+function ratioColor(r){
+  if(r===null||r===undefined) return "#7b879c";
+  if(r>=1) return "#ff5c6c";
+  if(r>=0.8) return "#f5a524";
+  if(r>=0.5) return "#d7c400";
+  return "#37c98b";
+}
+
+function nearestPipe(mx,my){
+  let best={dist:1e9,point:null,index:-1};
+  model.elements.forEach((el,idx)=>{
+    for(let s=0;s<=24;s++){
+      const t=s/24,p=[el.p1[0]+(el.p2[0]-el.p1[0])*t,
+                      el.p1[1]+(el.p2[1]-el.p1[1])*t,
+                      el.p1[2]+(el.p2[2]-el.p1[2])*t];
+      const q=project(p),d=Math.hypot(q[0]-mx,q[1]-my);
+      if(d<best.dist) best={dist:d,point:p,index:idx};
+    }
+  });
+  return best;
+}
+function hitSupport(mx,my){
+  let best={dist:13,index:-1};
+  supports.forEach((s,i)=>{
+    const q=project(s.at),d=Math.hypot(q[0]-mx,q[1]-my);
+    if(d<best.dist) best={dist:d,index:i};
+  });
+  return best.index;
+}
+
+/* ------------------------------------------------------ spool / weld / BOM */
+function buildDerived(){
+  // spools: break the graph at flanges
+  const parent=model.nodes.map((_,i)=>i);
+  const find=i=>{while(parent[i]!==i){parent[i]=parent[parent[i]];i=parent[i];}return i;};
+  const union=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[rb]=ra;};
+  model.elements.forEach(el=>{
+    if((el.type||"").includes("FLANGE")) return;
+    union(el.i,el.j);
+  });
+  const roots=new Map();
+  model.elements.forEach(el=>{
+    const r=find(el.i);
+    if(!roots.has(r)) roots.set(r,roots.size+1);
+    spools[el.from+"|"+el.to]=roots.get(r);
+  });
+
+  // welds: joints between two elements, skipping flange/rigid ends
+  const deg={}, skip=new Set();
+  model.elements.forEach(el=>{
+    deg[el.i]=(deg[el.i]||0)+1;deg[el.j]=(deg[el.j]||0)+1;
+    if((el.type||"").toUpperCase().includes("FLANGE")||el.rigid){
+      skip.add(el.i);skip.add(el.j);
+    }
+  });
+  weldNodes=[];
+  model.nodes.forEach((n,idx)=>{
+    if(deg[idx]===2 && !skip.has(idx))
+      weldNodes.push({name:n.name,idx:weldNodes.length+1,pos:n.pos});
+  });
+
+  // BOM: one row per PCF component (a bend is one component, not two elements)
+  const items=new Map();
+  (model.components||[]).forEach(c=>{
+    const desc=(c.type||"").toUpperCase();
+    if(!desc) return;
+    const size=sizeText(c.nps);
+    const key=desc+"|"+size;
+    if(!items.has(key)) items.set(key,{desc,size,qty:0,len:0});
+    const it=items.get(key);
+    it.qty+=1;
+    it.len+=(c.length||0);
+  });
+  bom=[...items.values()];
+  bom.sort((a,b)=>{
+    const rank=d=>d==="PIPE"?2:(d==="SUPPORT"?1:0);
+    return rank(a.desc)-rank(b.desc)||a.desc.localeCompare(b.desc);
+  });
+  bom.forEach((v,i)=>v.item=i+1);
+}
+
+/* ----------------------------------------------------------------- render */
+function drawTriad(){
+  const ox=46,oy=H-44,L=24;
+  [["N",[0,1,0],"#e8c35c"],["E",[1,0,0],"#7b879c"],["UP",[0,0,1],"#7b879c"]]
+  .forEach(([name,v,color])=>{
+    const a=view.yaw,b=view.pitch;
+    const ex=v[0]*Math.cos(a)+v[1]*Math.sin(a);
+    const ey=-v[0]*Math.sin(a)+v[1]*Math.cos(a);
+    const sx=ox+ex*L, sy=oy-(v[2]*Math.cos(b)-ey*Math.sin(b))*L;
+    ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1.6;
+    ctx.beginPath();ctx.moveTo(ox,oy);ctx.lineTo(sx,sy);ctx.stroke();
+    ctx.font="10px system-ui";ctx.fillText(name,sx+3,sy+3);
+  });
+}
+
+function drawSupportMark(s,hot){
+  const q=project(s.at),t=TYPES[s.type]||TYPES.SHOE,r=6.5;
+  ctx.save();ctx.translate(q[0],q[1]);
+  ctx.strokeStyle=t.color;ctx.fillStyle=t.color;ctx.lineWidth=hot?3:1.8;
+  if(s.type==="ANCHOR"){ctx.fillRect(-r,-r,2*r,2*r);}
+  else if(s.type==="Z"){ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,r*0.8);
+    ctx.lineTo(-r,r*0.8);ctx.closePath();ctx.fill();}
+  else if(s.type==="X"||s.type==="Y"||s.type==="LATERAL"){
+    ctx.beginPath();ctx.moveTo(0,-r);ctx.lineTo(r,0);ctx.lineTo(0,r);ctx.lineTo(-r,0);
+    ctx.closePath();ctx.fill();}
+  else if(s.type==="AXIAL"){ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r*0.4,-r);
+    ctx.lineTo(r*0.4,r);ctx.closePath();ctx.fill();  } else {
+    ctx.beginPath();ctx.arc(0,0,r,0,Math.PI*2);ctx.stroke();
+    if(!s.k){
+      ctx.setLineDash([2,2]);ctx.strokeStyle="#ff5c6c";ctx.stroke();ctx.setLineDash([]);
+    }
+    ctx.font="9px system-ui";ctx.fillText("S",-3,3);
+  }
+  if(hot){ctx.beginPath();ctx.arc(0,0,r+4,0,Math.PI*2);ctx.strokeStyle="#fff";
+          ctx.lineWidth=1.4;ctx.stroke();}
+  if(showTags){
+    ctx.fillStyle="#9fb0c8";ctx.font="9px ui-monospace,monospace";
+    ctx.fillText(t.label,q[0]+9,q[1]-6);
+  }
+  ctx.restore();
+}
+
+function label(x,y,text,color){
+  ctx.font="10.5px ui-monospace,monospace";
+  ctx.lineWidth=3;ctx.strokeStyle="rgba(11,15,24,.85)";
+  ctx.strokeText(text,x,y);ctx.fillStyle=color||"#cbd6e6";ctx.fillText(text,x,y);
+}
+
+function drawFitting(el){
+  const a=project(el.p1),b=project(el.p2);
+  const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;
+  let dx=b[0]-a[0],dy=b[1]-a[1];
+  const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+  const nx=-dy,ny=dx;
+  const type=(el.type||"").toUpperCase();
+  ctx.strokeStyle=el._color||"#cbd6e6";ctx.lineWidth=1.6;
+  if(type.includes("FLANGE")){
+    [-3,3].forEach(o=>{
+      ctx.beginPath();
+      ctx.moveTo(mx+dx*o+nx*7,my+dy*o+ny*7);
+      ctx.lineTo(mx+dx*o-nx*7,my+dy*o-ny*7);
+      ctx.stroke();
+    });
+  } else if(type.includes("VALVE")){
+    ctx.beginPath();ctx.moveTo(mx-nx*7-dx*6,my-ny*7-dy*6);
+    ctx.lineTo(mx+nx*7+dx*6,my+ny*7+dy*6);
+    ctx.moveTo(mx+nx*7-dx*6,my+ny*7-dy*6);
+    ctx.lineTo(mx-nx*7+dx*6,my-ny*7+dy*6);ctx.stroke();
+  } else if(type.includes("REDUCER")){
+    ctx.beginPath();ctx.moveTo(mx-dx*8-nx*7,my-dy*8-ny*7);
+    ctx.lineTo(mx+dx*8-nx*4,my+dy*8-ny*4);
+    ctx.lineTo(mx+dx*8+nx*4,my+dy*8+ny*4);
+    ctx.lineTo(mx-dx*8+nx*7,my-dy*8+ny*7);ctx.stroke();
+  }
+}
+
+function drawElbowArcs(){
+  const groups=new Map();
+  model.elements.forEach(el=>{
+    if(!(el.kind==="elbow")) return;
+    [el.i,el.j].forEach(nid=>{
+      if(!groups.has(nid)) groups.set(nid,[]);
+      groups.get(nid).push(el);
+    });
+  });
+  groups.forEach((els,nid)=>{
+    if(els.length<2) return;
+    const node=model.nodes[nid];
+    if(!node) return;
+    const q=project(node.pos);
+    const others=els.slice(0,2).map(el=>{
+      const other=el.i===nid?el.j:el.i;
+      const p=project(model.nodes[other].pos);
+      return [p[0]-q[0],p[1]-q[1]];
+    });
+    const a0=Math.atan2(others[0][1],others[0][0]);
+    const a1=Math.atan2(others[1][1],others[1][0]);
+    let d=a1-a0;
+    while(d>Math.PI)d-=2*Math.PI;
+    while(d<-Math.PI)d+=2*Math.PI;
+    const r=Math.min(13,Math.min(Math.hypot(...others[0]),Math.hypot(...others[1]))*0.55);
+    ctx.strokeStyle="#cbd6e6";ctx.lineWidth=2;
+    ctx.beginPath();ctx.arc(q[0],q[1],Math.max(r,5),a0,a0+d,d<0);ctx.stroke();
+  });
+}
+
+function renderISO(){
+  const order=model.elements.map((el,idx)=>{
+    const p1=project(el.p1),p2=project(el.p2);
+    return {el,idx,p1,p2,depth:(p1[2]+p2[2])/2};
+  }).sort((a,b)=>a.depth-b.depth);
+
+  order.forEach(({el,p1,p2})=>{
+    const sp=spools[el.from+"|"+el.to];
+    el._color=showSpools?SPOOL_COLORS[(sp-1)%SPOOL_COLORS.length]:"#cbd6e6";
+    ctx.strokeStyle=el._color;
+    ctx.lineWidth=selected&&selected.kind==="element"&&selected.index===model.elements.indexOf(el)?3.4:2.1;
+    ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+  });
+
+  drawElbowArcs();
+  order.forEach(o=>drawFitting(o.el));
+
+  // size callouts: once per size, where it first appears
+  const seen=new Set();
+  order.forEach(({el,p1,p2})=>{
+    const lab=npsLabel(el.od);
+    if(seen.has(lab)) return;
+    seen.add(lab);
+    const mx=(p1[0]+p2[0])/2,my=(p1[1]+p2[1])/2;
+    label(mx+6,my-6,lab,"#8fd6ff");
+  });
+
+  // weld points
+  if(showWelds){
+    weldNodes.forEach(w=>{
+      const q=project(w.pos);
+      ctx.fillStyle="#e8c35c";
+      ctx.beginPath();ctx.arc(q[0],q[1],2.8,0,Math.PI*2);ctx.fill();
+      if(showTags) label(q[0]+5,q[1]+11,"W"+w.idx,"#b39a5c");
+    });
+  }
+
+  // dimensions
+  if(showDims){
+    order.forEach(({el,p1,p2})=>{
+      const len=Math.hypot(el.p2[0]-el.p1[0],el.p2[1]-el.p1[1],el.p2[2]-el.p1[2]);
+      if(len<250) return;
+      let dx=p2[0]-p1[0],dy=p2[1]-p1[1];
+      const L=Math.hypot(dx,dy)||1;dx/=L;dy/=L;
+      const nx=-dy,ny=dx,off=16;
+      const a=[p1[0]+nx*off,p1[1]+ny*off],b=[p2[0]+nx*off,p2[1]+ny*off];
+      ctx.strokeStyle="rgba(160,180,205,.55)";ctx.lineWidth=1;
+      ctx.beginPath();
+      ctx.moveTo(p1[0],p1[1]);ctx.lineTo(a[0],a[1]);
+      ctx.moveTo(p2[0],p2[1]);ctx.lineTo(b[0],b[1]);
+      ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(a[0]-dx*3,a[1]-dy*3);ctx.lineTo(a[0]+dx*3,a[1]+dy*3);
+      ctx.moveTo(b[0]-dx*3,b[1]-dy*3);ctx.lineTo(b[0]+dx*3,b[1]+dy*3);
+      ctx.stroke();
+      label((a[0]+b[0])/2-8,(a[1]+b[1])/2-4,String(Math.round(len)),"#a9b8cc");
+    });
+  }
+
+  // node tags
+  if(showTags){
+    model.nodes.forEach(n=>{
+      const q=project(n.pos);
+      ctx.fillStyle="#0b0f18";
+      ctx.beginPath();ctx.arc(q[0],q[1],2.2,0,Math.PI*2);ctx.fill();
+      if(selected&&selected.kind==="node"&&selected.name===n.name){
+        ctx.strokeStyle="#fff";ctx.beginPath();ctx.arc(q[0],q[1],6,0,Math.PI*2);ctx.stroke();
+      }
+      label(q[0]+5,q[1]-5,n.name,"#6f7d93");
+    });
+  }
+
+  // spool tags at the longest element of each spool
+  if(showSpools){
+    const best={};
+    model.elements.forEach(el=>{
+      const sp=spools[el.from+"|"+el.to];
+      const len=Math.hypot(el.p2[0]-el.p1[0],el.p2[1]-el.p1[1],el.p2[2]-el.p1[2]);
+      if(!best[sp]||best[sp].len<len) best[sp]={len,el};
+    });
+    Object.entries(best).forEach(([sp,{el}])=>{
+      const a=project(el.p1),b=project(el.p2);
+      label((a[0]+b[0])/2-14,(a[1]+b[1])/2+18,"SP-"+String(sp).padStart(2,"0"),
+            SPOOL_COLORS[(sp-1)%SPOOL_COLORS.length]);
+    });
+  }
+}
+
+function render3D(){
+  const order=model.elements.map((el,idx)=>{
+    const p1=project(el.p1),p2=project(el.p2);
+    return {el,idx,p1,p2,depth:(p1[2]+p2[2])/2};
+  }).sort((a,b)=>a.depth-b.depth);
+  order.forEach(({el,p1,p2,idx})=>{
+    const r=ratio_of(el);
+    const isSel=selected&&selected.kind==="element"&&selected.index===idx;
+    ctx.lineCap="round";
+    ctx.strokeStyle=isSel?"#ffffff":ratioColor(r);
+    ctx.lineWidth=Math.max(2,Math.min(14,el.od*view.scale*0.5));
+    ctx.globalAlpha=.92;
+    ctx.beginPath();ctx.moveTo(p1[0],p1[1]);ctx.lineTo(p2[0],p2[1]);ctx.stroke();
+    ctx.globalAlpha=1;
+  });
+}
+
+function render(){
+  ctx.clearRect(0,0,W,H);
+  const g=ctx.createLinearGradient(0,0,0,H);
+  if(mode==="iso"){g.addColorStop(0,"#0c111c");g.addColorStop(1,"#070a10");}
+  else{g.addColorStop(0,"#121828");g.addColorStop(1,"#0b0f18");}
+  ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+
+  if(mode==="iso") renderISO(); else render3D();
+
+  supports.forEach((s,i)=>drawSupportMark(s,selected&&selected.kind==="support"&&selected.index===i));
+
+  if(drag&&drag.mode==="support"&&drag.ghost){
+    const q=project(drag.ghost);
+    ctx.strokeStyle="#fff";ctx.setLineDash([3,3]);
+    ctx.beginPath();ctx.arc(q[0],q[1],9,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);
+  }
+  drawTriad();
+}
+
+/* ------------------------------------------------------------------- data */
+async function loadModel(){
+  const res=await fetch(`/api/model?pcf=${encodeURIComponent(model.pcf||"")}`);
+  const data=await res.json();
+  if(data.error){showError(data.error);return;}
+  model.nodes=data.nodes;model.elements=data.elements;model.pcf=data.pcf;
+  model.components=data.components||[];
+  supports=[];
+  data.supports.forEach(s=>{
+    const dup=supports.some(t=>t.type===s.type &&
+      Math.hypot(t.at[0]-s.at[0],t.at[1]-s.at[1],t.at[2]-s.at[2])<2);
+    if(!dup) supports.push({at:s.at.slice(),type:s.type,label:s.label,
+                            node:s.node,k:s.k??null,cold:s.cold??null});
+  });
+  document.getElementById("pcfName").textContent=(data.pcf||"").split(/[\\/]/).pop();
+  syncConditionInputs(data.conditions);
+  buildDerived();updateMeshBadge();fitView();renderBOM();renderList();renderLegend();
+}
+function updateMeshBadge(){
+  document.getElementById("mesh").textContent=
+    `${model.nodes.length} 절점 · ${model.elements.length} 요소 · 서포트 ${supports.length}`;
+}
+function syncConditionInputs(c){
+  c=c||{};
+  document.getElementById("material").value=c.material||"A106-B";
+  document.getElementById("schedule").value=c.schedule||"40";
+  document.getElementById("pressure").value=c.pressure_mpa??10;
+  document.getElementById("pressureOp").value=c.pressure_op_mpa??9;
+
+  document.getElementById("tDesign").value=c.t_design_c??200;
+  document.getElementById("t2").value=c.t2_c??180;
+  document.getElementById("corr").value=c.corrosion_mm??0;
+  document.getElementById("basis").value=c.basis??"design";
+}
+function conditions(){
+  return {material:document.getElementById("material").value,
+    schedule:document.getElementById("schedule").value,
+    pressure_mpa:parseFloat(document.getElementById("pressure").value)||0,
+    pressure_op_mpa:parseFloat(document.getElementById("pressureOp").value)||0,
+    t1_c:20,
+    t2_c:parseFloat(document.getElementById("t2").value)||0,
+    t_design_c:parseFloat(document.getElementById("tDesign").value)||0,
+    corrosion_mm:parseFloat(document.getElementById("corr").value)||0,
+    basis:document.getElementById("basis").value,
+    fluid_density:1000};
+}
+async function runAnalysis(){
+  showError("");
+  const body={pcf:model.pcf,conditions:conditions(),
+    supports:supports.map(s=>({at:s.at,type:s.type,k:s.k??null,cold:s.cold??null}))};
+  let data;
+  try{
+    const res=await fetch("/api/analyse",{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    data=await res.json();
+  }catch(e){showError("서버 오류: "+e.message);return;}
+  if(data.error){showError(data.error);return;}
+  report=data.report;
+  const before=supports.map(s=>({at:s.at.slice(),type:s.type,k:s.k,cold:s.cold}));
+  model.nodes=data.model.nodes;model.elements=data.model.elements;
+  model.components=data.model.components||model.components||[];
+  supports=data.model.supports.map(s=>{
+    let best=null,dmin=5;
+    before.forEach(b=>{
+      const d=Math.hypot(b.at[0]-s.at[0],b.at[1]-s.at[1],b.at[2]-s.at[2]);
+      if(d<dmin){dmin=d;best=b;}
+    });
+    return {at:s.at.slice(),type:best?best.type:s.type,label:s.label,
+            node:s.node,k:s.k??null,cold:s.cold??null};
+  });
+  buildDerived();updateMeshBadge();renderSummary();renderList();renderBOM();renderLegend();render();
+}
+
+/* -------------------------------------------------------------------- UI */
+function showError(m){document.getElementById("err").textContent=m||"";}
+
+function renderSummary(){
+  const box=document.getElementById("summary");
+  if(!report){box.innerHTML='<div class="hint">결과 없음</div>';return;}
+  const sr=report.stress_results,ok=sr.code_compliance==="pass";
+  const mt=report.material_table;
+  const mat=mt.materials_used.map(g=>`${g} (${mt.edition_by_material[g]})`).join(", ");
+  const rows=[["Sustained",sr.sustained_stress],["Expansion",sr.expansion_stress],
+              ["Hoop",sr.hoop_stress]].map(([n,r])=>
+    `<div class="kv"><span>${n}</span><span>${r.max_value.toFixed(1)} / ${r.allowable.toFixed(1)} MPa · ${r.ratio.toFixed(2)}</span></div>`).join("");
+  box.innerHTML=`
+    <div class="kv"><span>판정</span><span class="${ok?'pass':'fail'}">${ok?'PASS':'FAIL'}</span></div>
+    ${rows}
+    <div class="kv"><span>자중</span><span>${report.equilibrium.total_weight_N.toFixed(0)} N</span></div>
+    <div class="kv"><span>반력 잔차</span><span>${report.equilibrium.residual_N.toFixed(3)} N</span></div>
+    <div class="hint">허용응력: ${mat}</div>
+    ${report.support_schedule.map(s=>s.spring
+      ? `<div class="kv"><span>${s.node} 스프링 k=${s.spring_k_N_mm}</span>
+           <span>cold ${s.spring_cold_N} → 지속 ${s.spring_sustained_N} N · 운전 ${s.spring_operating_N} N · travel ${s.spring_travel_mm} mm</span></div>`
+      : `<div class="kv"><span>${s.type} ${s.node}</span>
+           <span>${s.vertical_operating_N.toFixed(0)} N</span></div>`).join("")}
+    ${report.warnings.length?`<div class="hint" style="color:#f5a524">${report.warnings.join("<br>")}</div>`:""}`;
+}
+
+function renderBOM(){
+  const body=document.querySelector("#bom tbody");
+  body.innerHTML="";
+  bom.forEach(item=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML=`<td>${item.item}</td><td>${item.desc}</td><td>${item.size}</td>
+      <td>${item.qty}</td><td>${item.len>0?Math.round(item.len).toLocaleString():""}</td>`;
+    body.appendChild(tr);
+  });
+  document.getElementById("bomCount").textContent=bom.length+" items";
+}
+
+function renderLegend(){
+  const box=document.getElementById("spoolLegend");
+  const n=Object.keys(spools).length?Math.max(...Object.values(spools)):0;
+  let html="";
+  for(let i=1;i<=n;i++){
+    html+=`<span class="chip"><span class="dot" style="background:${SPOOL_COLORS[(i-1)%SPOOL_COLORS.length]}"></span>
+      SP-${String(i).padStart(2,"0")}</span>`;
+  }
+  html+=`<span class="chip">용접점 ${weldNodes.length}</span>`;
+  box.innerHTML=html;
+}
+
+function renderList(){
+  const body=document.querySelector("#tbl tbody");
+  body.innerHTML="";
+  if(!report){
+    model.elements.slice(0,60).forEach((el,idx)=>{
+      const tr=document.createElement("tr");
+      tr.innerHTML=`<td>${el.from}→${el.to} ${el.type}</td><td>—</td><td>—</td>`;
+      tr.onclick=()=>{selected={kind:"element",index:idx};render();renderList();};
+      body.appendChild(tr);
+    });
+    return;
+  }
+  report.elements.map((e,i)=>({e,r:Math.max(e.SL_ratio,e.SE_ratio)}))
+    .sort((a,b)=>b.r-a.r).forEach(({e,r})=>{
+      const tr=document.createElement("tr");
+      const c=ratioColor(r);
+      tr.innerHTML=`<td>${e.from}→${e.to} <span style="color:#8c98ad">${e.type}</span></td>
+        <td style="color:${c}">${e.SL_ratio.toFixed(2)}</td>
+        <td style="color:${c}">${e.SE_ratio.toFixed(2)}</td>`;
+      tr.onclick=()=>{
+        const idx=model.elements.findIndex(el=>el.from===e.from&&el.to===e.to);
+        selected=idx>=0?{kind:"element",index:idx}:null;render();renderList();
+      };
+      body.appendChild(tr);
+    });
+}
+
+function selectSupportInfo(){
+  const info=document.getElementById("selInfo");
+  const box=document.getElementById("springBox");
+  if(selected&&selected.kind==="support"){
+    const s=supports[selected.index],t=TYPES[s.type]||TYPES.SHOE;
+    box.style.display=isSpring(s.type)?"grid":"none";
+    if(isSpring(s.type)){
+      document.getElementById("sk").value=s.k??30;
+      document.getElementById("scold").value=s.cold??0;
+    }
+    let extra="";
+    if(isSpring(s.type)&&!s.k)
+      extra=' <span style="color:#ff5c6c">강성 미입력 → 강체로 계산됨</span>';
+    info.innerHTML=`<span class="chip"><span class="dot" style="background:${t.color}"></span>${t.label}</span>
+      ${s.at.map(v=>v.toFixed(0)).join(", ")} mm${extra}`;
+    document.querySelectorAll("#typeRow button").forEach(b=>
+      b.classList.toggle("on",b.dataset.type===s.type));
+  } else {
+    info.textContent="";box.style.display="none";
+    document.querySelectorAll("#typeRow button").forEach(b=>b.classList.remove("on"));
+  }
+}
+
+["sk","scold"].forEach(id=>{
+  document.getElementById(id).onchange=()=>{
+    if(!(selected&&selected.kind==="support")) return;
+    const s=supports[selected.index];
+    if(!isSpring(s.type)) return;
+    s.k=parseFloat(document.getElementById("sk").value)||null;
+    s.cold=parseFloat(document.getElementById("scold").value)||0;
+    selectSupportInfo();render();
+  };
+});
+
+/* --------------------------------------------------------------- pointer */
+cv.addEventListener("pointerdown",e=>{
+  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  cv.setPointerCapture(e.pointerId);
+  if(addMode){
+    const hit=nearestPipe(mx,my);
+    if(hit.point){
+      supports.push({at:hit.point.map(v=>Math.round(v*10)/10),type:"SHOE"});
+      selected={kind:"support",index:supports.length-1};
+      addMode=false;document.getElementById("addMode").classList.remove("on");
+      updateMeshBadge();render();selectSupportInfo();
+    }
+    return;
+  }
+  const si=hitSupport(mx,my);
+  if(si>=0){
+    selected={kind:"support",index:si};
+    drag={mode:"support",index:si,ghost:supports[si].at.slice()};
+    render();selectSupportInfo();return;
+  }
+  const hit=nearestPipe(mx,my);
+  if(hit.index>=0&&hit.dist<8){
+    selected={kind:"element",index:hit.index};render();renderList();selectSupportInfo();
+  } else {
+    selected=null;drag={mode:"rotate",x:mx,y:my,yaw:view.yaw,pitch:view.pitch};
+    render();selectSupportInfo();
+  }
+});
+cv.addEventListener("pointermove",e=>{
+  const r=cv.getBoundingClientRect(),mx=e.clientX-r.left,my=e.clientY-r.top;
+  if(!drag) return;
+  if(drag.mode==="rotate"){
+    view.yaw=drag.yaw+(mx-drag.x)*0.008;
+    view.pitch=Math.max(-1.45,Math.min(1.45,drag.pitch+(my-drag.y)*0.006));
+    render();
+  } else if(drag.mode==="support"){
+    const hit=nearestPipe(mx,my);
+    if(hit.point){drag.ghost=hit.point;render();}
+  }
+});
+cv.addEventListener("pointerup",()=>{
+  if(drag&&drag.mode==="support"){
+    const s=supports[drag.index];
+    if(drag.ghost){s.at=drag.ghost.map(v=>Math.round(v*10)/10);delete s.node;}
+    selectSupportInfo();
+  }
+  drag=null;render();
+});
+cv.addEventListener("wheel",e=>{
+  e.preventDefault();
+  view.scale=Math.max(0.01,Math.min(30,view.scale*Math.exp(-e.deltaY*0.0012)));
+  render();
+},{passive:false});
+
+/* --------------------------------------------------------------- controls */
+document.querySelectorAll("#typeRow button").forEach(b=>{
+  b.onclick=()=>{
+    if(!(selected&&selected.kind==="support")) return;
+    const s=supports[selected.index];
+    s.type=b.dataset.type;
+    delete s.node;
+    if(isSpring(s.type)){
+      s.k=parseFloat(document.getElementById("sk").value)||30;
+      s.cold=parseFloat(document.getElementById("scold").value)||0;
+    }
+    selectSupportInfo();render();
+  };
+});
+document.getElementById("delBtn").onclick=()=>{
+  if(!(selected&&selected.kind==="support")) return;
+  supports.splice(selected.index,1);selected=null;
+  updateMeshBadge();selectSupportInfo();render();
+};
+document.getElementById("addMode").onclick=()=>{
+  addMode=!addMode;
+  document.getElementById("addMode").classList.toggle("on",addMode);
+};
+function setMode(m){
+  mode=m;
+  document.getElementById("modeISO").classList.toggle("on",m==="iso");
+  document.getElementById("mode3D").classList.toggle("on",m==="3d");
+  fitView();
+}
+document.getElementById("modeISO").onclick=()=>setMode("iso");
+document.getElementById("mode3D").onclick=()=>setMode("3d");
+
+function toggle(id,flagSetter){
+  const b=document.getElementById(id);
+  b.onclick=()=>{b.classList.toggle("on");flagSetter(b.classList.contains("on"));render();};
+}
+toggle("tDims",v=>showDims=v);
+toggle("tTags",v=>showTags=v);
+toggle("tWelds",v=>showWelds=v);
+toggle("tSpools",v=>showSpools=v);
+
+document.getElementById("png").onclick=()=>{
+  const a=document.createElement("a");
+  a.download="iso.png";a.href=cv.toDataURL("image/png");a.click();
+};
+document.getElementById("csv").onclick=()=>{
+  const rows=[["Item","Description","Size","Qty","Length_mm"]].concat(
+    bom.map(b=>[b.item,b.desc,b.size,b.qty,b.len>0?Math.round(b.len):""]));
+  const csv=rows.map(r=>r.join(",")).join("\n");
+  const a=document.createElement("a");
+  a.download="bom.csv";a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));
+  a.click();
+};
+document.getElementById("openPcf").onclick=()=>document.getElementById("pcfFile").click();
+document.getElementById("pcfFile").onchange=async e=>{
+  const file=e.target.files&&e.target.files[0];
+  if(!file) return;
+  e.target.value="";                 // the same file can be opened again
+  await openPcfFile(file);
+};
+
+async function openPcfFile(file){
+  showError("");
+  let text;
+  try{ text=await file.text(); }
+  catch(err){ showError("파일을 읽을 수 없습니다: "+err.message); return; }
+  let data;
+  try{
+    const res=await fetch("/api/open",{method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({name:file.name,text})});
+    data=await res.json();
+  }catch(err){ showError("서버 오류: "+err.message); return; }
+  if(data.error){ showError(data.error); return; }
+  report=null; selected=null;
+  document.getElementById("summary").innerHTML=
+    '<div class="hint">해석 실행을 누르면 응력 검토가 나옵니다.</div>';
+  model.pcf=data.pcf;
+  selectSupportInfo();
+  await loadModel();
+}
+
+document.getElementById("run").onclick=runAnalysis;
+document.getElementById("fit").onclick=fitView;
+window.addEventListener("resize",resize);
+
+function boot(){
+  const sel=document.getElementById("material");
+  MATERIALS.forEach(m=>{const o=document.createElement("option");
+    o.value=m;o.textContent=m;sel.appendChild(o);});
+  resize();
+  loadModel().catch(e=>showError(String(e)));
+}
+boot();
+</script>
+</body>
+</html>

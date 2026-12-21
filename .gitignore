@@ -1,0 +1,21 @@
+# 요청에 따라 제외하는 폴더
+/pcf/
+/STRESS해석 샘플/
+/기존sw참고/
+
+# 백업·빌드 결과·로컬 도구 데이터
+/.bak/
+/build/
+/dist/
+/.cloud-attachments/
+/.freebuff/
+*.7z
+*.zip
+
+# 파이썬 캐시
+__pycache__/
+*.pyc
+
+# 작업 중 임시 파일
+/x.png
+/hos.txt

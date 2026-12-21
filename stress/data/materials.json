@@ -1,0 +1,1221 @@
+{
+ "edition": "ASME B31.3-2024, Table A-1 (SI)",
+ "units_note": "S values are the basic allowable stress in tension, in MPa, at metal temperature in degC, read from the SI Table A-1. Temperatures are the code's column headings; 'temp_max_c' is the code Max. Temp. limit for that row.",
+ "verify_note": "Engineering data: check every row against your licensed copy of the code edition named for that row before use on a project.",
+ "materials": {
+  "A106-B": {
+   "spec": "ASTM A106",
+   "grade": "B",
+   "uns": "K03006",
+   "p_number": "1",
+   "smts_ksi": 60,
+   "smys_ksi": 35,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     200,
+     138
+    ],
+    [
+     250,
+     132
+    ],
+    [
+     300,
+     126
+    ],
+    [
+     325,
+     122
+    ],
+    [
+     350,
+     118
+    ],
+    [
+     375,
+     113
+    ],
+    [
+     400,
+     95.1
+    ],
+    [
+     425,
+     79.5
+    ],
+    [
+     450,
+     62.6
+    ],
+    [
+     475,
+     45.0
+    ],
+    [
+     500,
+     31.7
+    ],
+    [
+     525,
+     21.4
+    ],
+    [
+     550,
+     14.2
+    ],
+    [
+     575,
+     9.4
+    ],
+    [
+     600,
+     6.89
+    ]
+   ],
+   "temp_max_c": 593,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "Carbon steel, ASME B31.3-2024 Table A-1 (SI), A106 B row. Same row as A53 B, A333 6 and API 5L B."
+  },
+  "A53-B": {
+   "spec": "ASTM A53",
+   "grade": "B",
+   "uns": "K03005",
+   "p_number": "1",
+   "smts_ksi": 60,
+   "smys_ksi": 35,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     200,
+     138
+    ],
+    [
+     250,
+     132
+    ],
+    [
+     300,
+     126
+    ],
+    [
+     325,
+     122
+    ],
+    [
+     350,
+     118
+    ],
+    [
+     375,
+     113
+    ],
+    [
+     400,
+     95.1
+    ],
+    [
+     425,
+     79.5
+    ],
+    [
+     450,
+     62.6
+    ],
+    [
+     475,
+     45.0
+    ],
+    [
+     500,
+     31.7
+    ],
+    [
+     525,
+     21.4
+    ],
+    [
+     550,
+     14.2
+    ],
+    [
+     575,
+     9.4
+    ],
+    [
+     600,
+     6.89
+    ]
+   ],
+   "temp_max_c": 593,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "Carbon steel, ASME B31.3-2024 Table A-1 (SI), A53 S/B and E/B rows (identical)."
+  },
+  "A53-A": {
+   "spec": "ASTM A53",
+   "grade": "A",
+   "uns": "K02504",
+   "p_number": "1",
+   "smts_ksi": 48,
+   "smys_ksi": 30,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2016",
+   "provenance": "transcribed from the CAESAR II input listing of HOS-80A/HOR-80A",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     110.3
+    ],
+    [
+     65,
+     110.3
+    ],
+    [
+     100,
+     110.3
+    ],
+    [
+     150,
+     110.3
+    ],
+    [
+     200,
+     110.3
+    ],
+    [
+     250,
+     110.3
+    ],
+    [
+     300,
+     106.9
+    ]
+   ],
+   "temp_max_c": 300,
+   "E_mpa": 203378,
+   "alpha_per_c": 1.17e-05,
+   "expansion_mm_per_m": [[21.1, 0.0], [250, 2.989], [300, 3.697]],
+   "expansion_note": "Total expansion from 21.1 C, back-calculated from CAESAR II HOS-80A displacements (L2 at 250 C: 8.966 mm per 3 m straight run; L4 at 300 C: 11.09 mm per 3 m). Linear between points.",
+   "rho_kg_m3": 7833,
+   "note": "Report listing: Mat= (101)A53 Grade A, Sc= 1,125 / Sh1= 1,125 (250 C) / Sh2= 1,090 (300 C) kgf/sq.cm, Sy= 2,109, E= 2,074,145 kgf/sq.cm, Pipe Den= .0078334 kgf/cu.cm. S values converted at 10.197162 kgf/cm2 per MPa. Only 40-300 C are transcribed; add rows from a licensed table before using this grade hotter."
+  },
+  "A333-6": {
+   "spec": "ASTM A333",
+   "grade": "6",
+   "uns": "K03006",
+   "p_number": "1",
+   "smts_ksi": 60,
+   "smys_ksi": 35,
+   "min_temp_c": -46,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     200,
+     138
+    ],
+    [
+     250,
+     132
+    ],
+    [
+     300,
+     126
+    ],
+    [
+     325,
+     122
+    ],
+    [
+     350,
+     118
+    ],
+    [
+     375,
+     113
+    ],
+    [
+     400,
+     95.1
+    ],
+    [
+     425,
+     79.5
+    ],
+    [
+     450,
+     62.6
+    ],
+    [
+     475,
+     45.0
+    ],
+    [
+     500,
+     31.7
+    ],
+    [
+     525,
+     21.4
+    ],
+    [
+     550,
+     14.2
+    ],
+    [
+     575,
+     9.4
+    ],
+    [
+     600,
+     6.89
+    ]
+   ],
+   "temp_max_c": 593,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "Low-temperature carbon steel (min -46 degC), ASME B31.3-2024 Table A-1 (SI), A333 6 row."
+  },
+  "API-5L-B": {
+   "spec": "API 5L",
+   "grade": "B",
+   "uns": "",
+   "p_number": "1",
+   "smts_ksi": 60.2,
+   "smys_ksi": 35.5,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     200,
+     138
+    ],
+    [
+     250,
+     132
+    ],
+    [
+     300,
+     126
+    ],
+    [
+     325,
+     122
+    ],
+    [
+     350,
+     118
+    ],
+    [
+     375,
+     113
+    ],
+    [
+     400,
+     95.1
+    ],
+    [
+     425,
+     79.5
+    ],
+    [
+     450,
+     62.6
+    ],
+    [
+     475,
+     45.0
+    ],
+    [
+     500,
+     31.7
+    ],
+    [
+     525,
+     21.4
+    ],
+    [
+     550,
+     14.2
+    ],
+    [
+     575,
+     9.4
+    ],
+    [
+     600,
+     6.89
+    ]
+   ],
+   "temp_max_c": 593,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "API 5L B (PSL 1 and PSL 2 / L245), ASME B31.3-2024 Table A-1 (SI), API 5L B row."
+  },
+  "API-5L-X42": {
+   "spec": "API 5L",
+   "grade": "X42",
+   "uns": "",
+   "p_number": "1",
+   "smts_ksi": 60.2,
+   "smys_ksi": 42.1,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     200,
+     138
+    ],
+    [
+     250,
+     138
+    ],
+    [
+     300,
+     132
+    ]
+   ],
+   "temp_max_c": 260,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "API 5L X42 (L290), ASME B31.3-2024 Table A-1 (SI), row for L290 PSL 1/PSL 2. Code max temp 260 degC; the 300 degC column is tabulated and used for interpolation."
+  },
+  "API-5L-X52": {
+   "spec": "API 5L",
+   "grade": "X52",
+   "uns": "",
+   "p_number": "1",
+   "smts_ksi": 66.7,
+   "smys_ksi": 52.2,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     153
+    ],
+    [
+     65,
+     153
+    ],
+    [
+     100,
+     153
+    ],
+    [
+     150,
+     153
+    ],
+    [
+     200,
+     153
+    ],
+    [
+     250,
+     153
+    ],
+    [
+     300,
+     153
+    ]
+   ],
+   "temp_max_c": 260,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.17e-05,
+   "rho_kg_m3": 7850,
+   "note": "API 5L X52 (L360), ASME B31.3-2024 Table A-1 (SI), row for L360 PSL 1/PSL 2. Code max temp 260 degC."
+  },
+  "A335-P11": {
+   "spec": "ASTM A335",
+   "grade": "P11",
+   "uns": "K11597",
+   "p_number": "4",
+   "smts_ksi": 60,
+   "smys_ksi": 30,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     131
+    ],
+    [
+     100,
+     126
+    ],
+    [
+     125,
+     124
+    ],
+    [
+     150,
+     121
+    ],
+    [
+     175,
+     119
+    ],
+    [
+     200,
+     116
+    ],
+    [
+     225,
+     115
+    ],
+    [
+     250,
+     113
+    ],
+    [
+     275,
+     111
+    ],
+    [
+     300,
+     109
+    ],
+    [
+     325,
+     107
+    ],
+    [
+     350,
+     106
+    ],
+    [
+     375,
+     104.0
+    ],
+    [
+     400,
+     102.0
+    ],
+    [
+     425,
+     99.6
+    ],
+    [
+     450,
+     97.2
+    ],
+    [
+     475,
+     94.5
+    ],
+    [
+     500,
+     73.7
+    ],
+    [
+     525,
+     52.0
+    ],
+    [
+     550,
+     36.3
+    ],
+    [
+     575,
+     25.2
+    ],
+    [
+     600,
+     17.6
+    ],
+    [
+     625,
+     12.3
+    ],
+    [
+     650,
+     8.27
+    ]
+   ],
+   "temp_max_c": 649,
+   "E_mpa": 203000,
+   "alpha_per_c": 1.19e-05,
+   "rho_kg_m3": 7750,
+   "note": "1-1/4Cr-1/2Mo. ASME B31.3-2024 Table A-1 (SI), A335 P11 row, 25 columns 40-650 degC, max temp 649 degC."
+  },
+  "A335-P22": {
+   "spec": "ASTM A335",
+   "grade": "P22",
+   "uns": "K21590",
+   "p_number": "5A",
+   "smts_ksi": 60,
+   "smys_ksi": 30,
+   "min_temp_c": -29,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     132
+    ],
+    [
+     100,
+     128
+    ],
+    [
+     125,
+     126
+    ],
+    [
+     150,
+     125
+    ],
+    [
+     175,
+     124
+    ],
+    [
+     200,
+     124
+    ],
+    [
+     225,
+     124
+    ],
+    [
+     250,
+     124
+    ],
+    [
+     275,
+     124
+    ],
+    [
+     300,
+     124
+    ],
+    [
+     325,
+     124
+    ],
+    [
+     350,
+     124
+    ],
+    [
+     375,
+     124
+    ],
+    [
+     400,
+     123
+    ],
+    [
+     425,
+     122
+    ],
+    [
+     450,
+     121
+    ],
+    [
+     475,
+     99.6
+    ],
+    [
+     500,
+     80.9
+    ],
+    [
+     525,
+     63.3
+    ],
+    [
+     550,
+     47.5
+    ],
+    [
+     575,
+     34.2
+    ],
+    [
+     600,
+     23.5
+    ],
+    [
+     625,
+     15.3
+    ],
+    [
+     650,
+     9.65
+    ]
+   ],
+   "temp_max_c": 649,
+   "E_mpa": 206000,
+   "alpha_per_c": 1.22e-05,
+   "rho_kg_m3": 7750,
+   "note": "2-1/4Cr-1Mo. ASME B31.3-2024 Table A-1 (SI), A335 P22 row, 25 columns 40-650 degC, max temp 649 degC."
+  },
+  "A312-TP304": {
+   "spec": "ASTM A312",
+   "grade": "TP304",
+   "uns": "S30400",
+   "p_number": "8",
+   "smts_ksi": 75,
+   "smys_ksi": 30,
+   "min_temp_c": -254,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     125,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     175,
+     134
+    ],
+    [
+     200,
+     129
+    ],
+    [
+     225,
+     125
+    ],
+    [
+     250,
+     122
+    ],
+    [
+     275,
+     119
+    ],
+    [
+     300,
+     116
+    ],
+    [
+     325,
+     113
+    ],
+    [
+     350,
+     111
+    ],
+    [
+     375,
+     109
+    ],
+    [
+     400,
+     107
+    ],
+    [
+     425,
+     105
+    ],
+    [
+     450,
+     103
+    ],
+    [
+     475,
+     101
+    ],
+    [
+     500,
+     99.1
+    ],
+    [
+     525,
+     97.3
+    ],
+    [
+     550,
+     95.5
+    ],
+    [
+     575,
+     78.9
+    ],
+    [
+     600,
+     63.8
+    ],
+    [
+     625,
+     51.6
+    ],
+    [
+     650,
+     41.6
+    ],
+    [
+     675,
+     32.9
+    ],
+    [
+     700,
+     26.5
+    ],
+    [
+     725,
+     21.3
+    ],
+    [
+     750,
+     17.2
+    ],
+    [
+     775,
+     14.1
+    ],
+    [
+     800,
+     11.2
+    ],
+    [
+     825,
+     9.65
+    ]
+   ],
+   "temp_max_c": 816,
+   "E_mpa": 195000,
+   "alpha_per_c": 1.65e-05,
+   "rho_kg_m3": 7900,
+   "note": "18Cr-8Ni austenitic. ASME B31.3-2024 Table A-1 (SI), A312 TP304 row, 32 columns 40-825 degC, max temp 816 degC."
+  },
+  "A312-TP316": {
+   "spec": "ASTM A312",
+   "grade": "TP316",
+   "uns": "S31600",
+   "p_number": "8",
+   "smts_ksi": 75,
+   "smys_ksi": 30,
+   "min_temp_c": -254,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     138
+    ],
+    [
+     65,
+     138
+    ],
+    [
+     100,
+     138
+    ],
+    [
+     125,
+     138
+    ],
+    [
+     150,
+     138
+    ],
+    [
+     175,
+     138
+    ],
+    [
+     200,
+     134
+    ],
+    [
+     225,
+     129
+    ],
+    [
+     250,
+     125
+    ],
+    [
+     275,
+     122
+    ],
+    [
+     300,
+     119
+    ],
+    [
+     325,
+     116
+    ],
+    [
+     350,
+     114
+    ],
+    [
+     375,
+     112
+    ],
+    [
+     400,
+     111
+    ],
+    [
+     425,
+     110
+    ],
+    [
+     450,
+     109
+    ],
+    [
+     475,
+     108
+    ],
+    [
+     500,
+     107
+    ],
+    [
+     525,
+     106
+    ],
+    [
+     550,
+     105
+    ],
+    [
+     575,
+     97.8
+    ],
+    [
+     600,
+     80.8
+    ],
+    [
+     625,
+     65.0
+    ],
+    [
+     650,
+     50.4
+    ],
+    [
+     675,
+     38.6
+    ],
+    [
+     700,
+     29.6
+    ],
+    [
+     725,
+     23.0
+    ],
+    [
+     750,
+     17.4
+    ],
+    [
+     775,
+     13.3
+    ],
+    [
+     800,
+     10.4
+    ],
+    [
+     825,
+     8.96
+    ]
+   ],
+   "temp_max_c": 816,
+   "E_mpa": 195000,
+   "alpha_per_c": 1.65e-05,
+   "rho_kg_m3": 8000,
+   "note": "16Cr-12Ni-2Mo austenitic. ASME B31.3-2024 Table A-1 (SI), A312 TP316 row. Cold value 138 MPa = 20.0 ksi, consistent with para. 302.3.2 (SMTS 75 / SMYS 30 ksi)."
+  },
+  "A312-TP316L": {
+   "spec": "ASTM A312",
+   "grade": "TP316L",
+   "uns": "S31603",
+   "p_number": "8",
+   "smts_ksi": 70,
+   "smys_ksi": 25,
+   "min_temp_c": -254,
+   "table": "A-1",
+   "edition": "ASME B31.3-2024",
+   "provenance": "primary",
+   "units": "MPa",
+   "S": [
+    [
+     40,
+     115
+    ],
+    [
+     65,
+     115
+    ],
+    [
+     100,
+     115
+    ],
+    [
+     125,
+     115
+    ],
+    [
+     150,
+     115
+    ],
+    [
+     175,
+     113
+    ],
+    [
+     200,
+     109
+    ],
+    [
+     225,
+     106
+    ],
+    [
+     250,
+     103
+    ],
+    [
+     275,
+     100
+    ],
+    [
+     300,
+     98.1
+    ],
+    [
+     325,
+     96.1
+    ],
+    [
+     350,
+     94.3
+    ],
+    [
+     375,
+     92.6
+    ],
+    [
+     400,
+     90.9
+    ],
+    [
+     425,
+     89.3
+    ],
+    [
+     450,
+     87.6
+    ],
+    [
+     475,
+     85.9
+    ],
+    [
+     500,
+     84.2
+    ],
+    [
+     525,
+     82.5
+    ],
+    [
+     550,
+     80.8
+    ],
+    [
+     575,
+     79.3
+    ],
+    [
+     600,
+     77.9
+    ],
+    [
+     625,
+     58.0
+    ],
+    [
+     650,
+     43.6
+    ],
+    [
+     675,
+     33.0
+    ],
+    [
+     700,
+     25.3
+    ],
+    [
+     725,
+     18.8
+    ],
+    [
+     750,
+     14.0
+    ],
+    [
+     775,
+     10.4
+    ],
+    [
+     800,
+     7.99
+    ],
+    [
+     825,
+     6.89
+    ]
+   ],
+   "temp_max_c": 816,
+   "E_mpa": 195000,
+   "alpha_per_c": 1.65e-05,
+   "rho_kg_m3": 8000,
+   "note": "16Cr-12Ni-2Mo low-carbon austenitic. ASME B31.3-2024 Table A-1 (SI), A312 TP316L row. Cold value 115 MPa = 16.7 ksi, matching min(SMTS/3, 2*SMYS/3)."
+  }
+ }
+}

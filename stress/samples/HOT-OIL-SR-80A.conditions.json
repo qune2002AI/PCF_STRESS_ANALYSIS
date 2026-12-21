@@ -1,0 +1,23 @@
+{
+  "_note": "wind: the listing gives only the shape factor 0.7; set wind_n_m2 from the wind data; CAESAR allowables Sc=1406 Sh1=1347 Sh2=1294 kgf/cm2 (B31.3 (2014))",
+  "lines": {
+    "default": {
+      "material": "A53-B",
+      "pressure_mpa": 0.980665,
+      "t1_c": 21.1,
+      "t2_c": 250.0,
+      "t_design_c": 290.0,
+      "basis": "design",
+      "corrosion_mm": 1.6,
+      "mill_tol_pct": 12.5,
+      "fluid_density": 999.6,
+      "insulation_mm": 100.0,
+      "insulation_density": 208.2,
+      "f_factor": 1.0,
+      "liberal_allowable": true,
+      "sl_support_state": "installed",
+      "seismic_g": 0.27,
+      "seismic_z_g": 0.27
+    }
+  }
+}

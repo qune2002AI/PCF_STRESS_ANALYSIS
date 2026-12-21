@@ -1,0 +1,25 @@
+{
+  "_note": "Line conditions transcribed from the CAESAR II 2018 input listings of HOS-80A / HOR-80A (Rev.0, 2021-10-22). ESTIMATED, not in the listing: wind 250 N/m2 on the insulated OD (back-calculated from OCC Wind +/-X; only Wind Shape .700 is listed). The A53-A expansion table and the nozzle DISPLACEMENT in the PCFs are read from CAESAR results. f = 1.0 is the B31.3 value CAESAR's L31/L32 allowables imply (both differ by 1.25*dSh); the earlier fitted f = 1.5343 / 1.3338 exceeded the code limit fm = 1.2 and is no longer used. Expansion allowable: eq.(1b). sl_support_state 'installed' (default, CAESAR L14); 'both' is the conservative B31.3 302.3.5(c) option.",
+  "lines": {
+    "default": {
+      "material": "A53-A",
+      "schedule": "40",
+      "pressure_mpa": 0.980665,
+      "pressure_op_mpa": 0.980665,
+      "t1_c": 21.1,
+      "t2_c": 250,
+      "t_design_c": 300,
+      "basis": "design",
+      "corrosion_mm": 1.6,
+      "mill_tol_pct": 12.5,
+      "fluid_density": 999.6,
+      "insulation_mm": 100,
+      "insulation_density": 140,
+      "f_factor": 1.0,
+      "liberal_allowable": true,
+      "sl_support_state": "installed",
+      "wind_n_m2": 250,
+      "seismic_g": 0.22
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "lines": {
+    "default": {
+      "material": "A106-B",
+      "schedule": "40",
+      "pressure_mpa": 1.9,
+      "t1_c": 20,
+      "t2_c": 150,
+      "corrosion_mm": 1.5,
+      "mill_tol_pct": 12.5,
+      "fluid_density": 1000,
+      "insulation_mm": 50,
+      "insulation_density": 200,
+      "f_factor": 1.0
+    }
+  }
+}
