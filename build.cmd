@@ -1,5 +1,5 @@
 @echo off
-rem Build the desktop viewer: dist\PCF-Stress-Viewer.exe (native window, no HTML)
+rem Build the desktop viewer: dist\PCF-Stress_Analysis.exe (native window, no HTML)
 rem Requires Python on PATH; installs PyInstaller if it is missing.
 setlocal
 cd /d "%~dp0"
@@ -26,7 +26,7 @@ if exist "stress\samples\HOS-80A.pcf" set "EXTRA=%EXTRA% --add-data stress\sampl
 if exist "stress\samples\HOR-80A.pcf" set "EXTRA=%EXTRA% --add-data stress\samples\HOR-80A.pcf;samples"
 
 python -m PyInstaller --noconfirm --clean --onefile --windowed ^
-  --name PCF-Stress-Viewer ^
+  --name PCF-Stress_Analysis ^
   --paths . ^
   --add-data "stress\data;stress\data" ^
   %EXTRA% ^
@@ -41,4 +41,4 @@ if errorlevel 1 (
 )
 
 echo.
-echo [ok] dist\PCF-Stress-Viewer.exe
+echo [ok] dist\PCF-Stress_Analysis.exe
