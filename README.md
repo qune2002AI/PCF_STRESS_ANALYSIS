@@ -10,7 +10,7 @@ PCF(Piping Component File) 기반 배관응력해석 프로그램과, ISO 도면
 |---|---|
 | `PCF-Stress_Analysis.exe` | 배관응력해석 프로그램 (PCF 열기 → 아이소 도면, 서포트 편집, ASME B31.3 결과) |
 | `ISO2PCF.exe` | ISO 도면 PDF → PCF 변환기. 더블클릭하면 창, 인수를 주면 명령줄로 동작 |
-| `배관응력해석(PCF).7z` | 프로젝트 전체 압축본 |
+| `PCF.7z` | 프로젝트 전체 압축본 |
 
 ## 주요 기능
 
