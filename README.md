@@ -75,3 +75,6 @@ python -m stress.selftest
 | `stress/data/` | 재료 허용응력 표 |
 | `tools/` | 예제 생성 스크립트 |
 | `iso2pcf_app.py` | ISO2PCF.exe 진입점 |
+
+> ## 후원
+> 이 프로젝트가 도움이 되었다면 [GitHub Sponsors](https://github.com/sponsors/qune2002AI)로 응원해 주세요. 후원금은 도면 인식 범위 확대(제어밸브·리듀서·스캔 PDF 등)와 해석 기능 개선에 씁니다.
